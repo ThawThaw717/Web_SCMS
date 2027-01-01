@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from database import get_connection
 
 app = FastAPI()
 
@@ -20,15 +21,27 @@ app = FastAPI()
 def home():
     return {"message" : "Welcome to our clinic"}
 
-@app.get("/patients")  # get patients' data
-def get_patients():
-    return {"patients" : ["John", "Mary", "David"]}
+@app.get("/api/health")
+def health():
+    return {"message": "Backend is connected"}
 
-@app.post("/patients")
-def create_patient():
-    return {"message" : "Patient created"}
+@app.get("/api/db-health")
+def db_health():
+    conn = get_connection()
+    cursor = conn.cursor() # sql တွေကို နားလည်အောင်လို့
+    cursor.execute("SELECT DATABASE()")
+    name = cursor.fetchone()[0]
+    conn.close()
+    return {"message": f"Connected to {name}"}
 
-@app.delete("/patients")
-def delete_patient():
-    return {"message" : "Patient deleted"}
+@app.get("/api/patients")
+def list_patients():
+    conn = get_connection()
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT id, full_name, gender, phone FROM patients ORDER BY id")
+        return cursor.fetchall()
+    finally:
+        conn.close()
 
+# python -m fastapi dev main.py
