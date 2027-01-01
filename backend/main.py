@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from database import get_connection
+from pydantic import BaseModel 
 
 app = FastAPI()
 
@@ -45,3 +46,28 @@ def list_patients():
         conn.close()
 
 # python -m fastapi dev main.py
+
+
+# ================================================================
+
+
+
+class PatientCreate(BaseModel):
+    full_name: str
+    gender: str | None = None
+    phone: str | None = None
+
+@app.post("/api/patients", status_code=201) # Created(a new patient is saved)
+def create_patient(patient: PatientCreate):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO patients (full_name, gender, phone) VALUES (%s, %s, %s) ",
+            (patient.full_name, patient.gender, patient.phone),
+        )
+        conn.commit() #saved
+        return {"id": cursor.lastrowid, "message": "Patient saved"}
+    finally:
+        conn.close()
+        
